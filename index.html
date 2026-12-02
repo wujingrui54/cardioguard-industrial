@@ -298,7 +298,7 @@ $('#dYes').onclick=()=>{
 /* ---------- 📱 휴대폰 연동 (PC 호스트) ---------- */
 const Host = {
   peer:null, conns:[], id:null,
-  url(){ const base=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,''); return base+'app.html'+(window.KINDA_LANG==='zh'?'?lang=zh':'')+'#link='+this.id; },
+  url(){ const pub=/^https?:$/.test(location.protocol) && !/^(localhost|127.0.0.1|[::1])$/.test(location.hostname); const base= pub? location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'') : 'https://wujingrui54.github.io/cardioguard-industrial/'; return base+'app.html'+(window.KINDA_LANG==='zh'?'?lang=zh':'')+'#link='+this.id; },
   load(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); },
   async open(){
     $('#dlgLink').classList.add('open');
