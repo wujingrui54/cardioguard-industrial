@@ -295,6 +295,30 @@ if(window.KINDA_APP_HTML){
 $('#fW').addEventListener('load',()=>Hub.send($('#fW').contentWindow));
 $('#fA').addEventListener('load',()=>Hub.send($('#fA').contentWindow));
 layout();
+(function(){
+  const m=location.hash.match(/^#hazcam(?:-(zh|ko))?$/); if(!m) return;
+  if(m[1] && m[1]!==(window.KINDA_LANG||'ko')){ try{ localStorage.setItem('kinda.lang', m[1]); }catch(e){} location.reload(); return; }
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const go=async(tries)=>{
+    const w=$('#fW').contentWindow, d=w&&w.document;
+    if(!d || !d.getElementById('btnLogin') || !d.getElementById('hzCam')){ if(tries<40) setTimeout(()=>go(tries+1), 300); return; }
+    await sleep(600);
+    L.w=50; layout();
+    $('#bSeed').click(); await sleep(300);
+    let st={}; try{ st=w.eval('({li:S.loggedIn, r:S.role})'); }catch(e){}
+    if(st.li && st.r!=='field'){ d.getElementById('btnLogout').click(); await sleep(500); st.li=false; }
+    if(!st.li){
+      document.querySelector('#gWho button[data-who=field]').click(); await sleep(700);
+      d.getElementById('btnLogin').click(); await sleep(800);
+      const mc=d.getElementById('mConsent');
+      if(mc && mc.classList.contains('open')){ ['cAgree1','cAgree2'].forEach(id=>{ const c=d.getElementById(id); if(c && !c.checked) c.click(); }); d.getElementById('btnConsentOk').click(); await sleep(800); }
+    }
+    const nb=d.querySelector('#nav [data-view=hazcam]'); if(nb) nb.click(); await sleep(300);
+    const stg=d.getElementById('hzStage'); if(stg) stg.scrollIntoView({block:'start'});
+    const cam=d.getElementById('hzCam'); if(cam && !w.eval('!!HZ.stream')) cam.click();
+  };
+  go(0);
+})();
 </script>
 </body>
 </html>
