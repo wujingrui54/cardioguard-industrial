@@ -15,21 +15,25 @@
   var keys=Object.keys(D).filter(function(k){ return HAN.test(k); }).sort(function(a,b){ return b.length-a.length; });
   var esc=function(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); };
   var RE=new RegExp(keys.map(function(k){ return k.replace(/[^가-힣]/g,'').length<=2? '(?<![\\uac00-\\ud7a3])'+esc(k)+'(?![\\uac00-\\ud7a3])' : esc(k); }).join('|'),'g');
-  function tr(s){
-    if(!s || !HAN.test(s)) return s;
+  // 중국어 모드에서는 브랜드 이름 Kinda를 '医院'으로 표시
+  var BRAND=window.KINDA_ZH_BRAND||'西安医学高等专科学校附属医院', HASK=/Kinda/;
+  function need(s){ return !!s && (HAN.test(s) || HASK.test(s)); }
+  function brand(s){ return s.replace(/Kinda\s*(?=[一-鿿（(])/g, BRAND).replace(/([一-鿿])\s*Kinda/g, '$1'+BRAND).replace(/Kinda/g, BRAND); }
+  function tr0(s){
     var t=s.trim(); if(Object.prototype.hasOwnProperty.call(D,t)) return s.replace(t, D[t]);
     return s.replace(RE, function(m){ return Object.prototype.hasOwnProperty.call(D,m)? D[m] : m; });
   }
+  function tr(s){ if(!need(s)) return s; var x= HAN.test(s)? tr0(s) : s; return HASK.test(x)? brand(x) : x; }
   window.KT=tr;
   var ATTRS=['placeholder','title','aria-label','alt'];
   function doEl(el){
-    for(var i=0;i<ATTRS.length;i++){ var v=el.getAttribute && el.getAttribute(ATTRS[i]); if(v && HAN.test(v)){ var n=tr(v); if(n!==v) el.setAttribute(ATTRS[i], n); } }
-    if(el.tagName==='INPUT' && /^(button|submit|reset)$/i.test(el.type) && HAN.test(el.value)) el.value=tr(el.value);
+    for(var i=0;i<ATTRS.length;i++){ var v=el.getAttribute && el.getAttribute(ATTRS[i]); if(need(v)){ var n=tr(v); if(n!==v) el.setAttribute(ATTRS[i], n); } }
+    if(el.tagName==='INPUT' && /^(button|submit|reset)$/i.test(el.type) && need(el.value)) el.value=tr(el.value);
   }
   function doText(n){
     var p=n.parentNode; if(p && (p.nodeName==='SCRIPT'||p.nodeName==='STYLE')) return;
     if(p && p.closest && p.closest('[data-noi18n]')) return;
-    var v=n.nodeValue; if(!v || !HAN.test(v)) return;
+    var v=n.nodeValue; if(!need(v)) return;
     var x=tr(v); if(x===v) return;
     if(p && p.nodeType===1){
       // <option>은 value가 없으면 글자가 곧 값이므로, 원래 한국어를 value로 남겨 코드의 비교가 그대로 맞게 함
@@ -54,7 +58,8 @@
     }
   }).observe(document.documentElement, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:ATTRS});
   document.documentElement.lang='zh-CN';
-  document.addEventListener('DOMContentLoaded', function(){ walk(document.documentElement); if(HAN.test(document.title)) document.title=tr(document.title); });
+  try{ var st=document.createElement('style'); st.textContent='.login-logo{font-size:28px!important;line-height:1.25!important}'; (document.head||document.documentElement).appendChild(st); }catch(e){}
+  document.addEventListener('DOMContentLoaded', function(){ walk(document.documentElement); if(need(document.title)) document.title=tr(document.title); });
   // 대화 상자·음성 안내
   var A=window.alert, C=window.confirm, P=window.prompt;
   window.alert=function(s){ return A.call(window, tr(String(s))); };
