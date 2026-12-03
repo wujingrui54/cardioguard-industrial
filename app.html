@@ -2404,7 +2404,10 @@ const MgrNotify = {
   reset(){ this.seenR=null; this.seenA=null; const b=document.getElementById('mgrAlerts'); if(b) b.innerHTML=''; },
   check(){
     const R=Server.requests, A=Server.alerts;
-    if(this.seenR===null){ this.seenR=new Set(R.map(x=>x.rid)); this.seenA=new Set(A.map(x=>x.aid)); return; }
+    if(this.seenR===null){ let sv={}; try{ sv=JSON.parse(localStorage.getItem('kinda.mgr.seen')||'{}'); }catch(e){} this.seenR=new Set(sv.r||[]); this.seenA=new Set(sv.a||[]); }
+    const old=x=>{ const t=new Date(x.ts).getTime(); return !t || Date.now()-t>10*60*1000; };
+    R.forEach(x=>{ if(old(x)) this.seenR.add(x.rid); }); A.forEach(x=>{ if(old(x)) this.seenA.add(x.aid); });
+    setTimeout(()=>{ try{ localStorage.setItem('kinda.mgr.seen', JSON.stringify({r:[...this.seenR].slice(-500), a:[...this.seenA].slice(-500)})); }catch(e){} }, 0);
     for(const x of A.slice().reverse()) if(!this.seenA.has(x.aid)){ this.seenA.add(x.aid);
       if(x.stage==='alarm' && x.src==='sos'){ say(`${splitId(x.worker).name}님이 도움을 요청했어요. 바로 연락해 주세요.`); this.banner('crit', `<b>🆘 ${esc(x.worker)}님 도움 요청</b>${esc(x.dept||'')} · ${esc(x.note||'')} · ${fmtT(x.ts)} · 바로 연락하고, 반응이 없으면 현장을 확인하거나 119에 신고하세요.`, 'alerts'); }
       else if(x.stage==='alarm'){ say(`${splitId(x.worker).name}님 쓰러짐 경보. 즉시 현장을 확인하세요.`);
